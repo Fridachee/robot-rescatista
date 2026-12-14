@@ -1,1 +1,124 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robot Rescatista</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 20px;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 { color: #38bdf8; }
+.panel {
+  max-width: 440px;
+  margin: 20px auto;
+  padding: 20px;
+  background: #1e293b;
+  border-radius: 18px;
+}
+.estado {
+  padding: 12px;
+  background: #334155;
+  border-radius: 10px;
+  color: #facc15;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 300px;
+  margin: 25px auto;
+}
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 20px 10px;
+  background: #0284c7;
+  color: white;
+  font-size: 24px;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: none;
+}
+button:active { background: #0369a1; }
+.stop { background: #dc2626; }
+.pinza { background: #7c3aed; width: 45%; margin: 8px; }
+.info { color: #94a3b8; font-size: 13px; }
+</style>
+</head>
+
+<body>
+<h1>🤖 ROBOT RESCATISTA</h1>
+<p>Panel de control remoto</p>
+
+<div class="panel">
+  <h3>Conexión</h3>
+  <div class="estado" id="estado">
+    MQTT: Pendiente de configuración
+  </div>
+  <p class="info">La conexión se configurará en el siguiente paso.</p>
+</div>
+
+<div class="panel">
+  <h3>Movimiento</h3>
+  <div class="grid">
+    <div></div>
+    <button data-move="F">▲</button>
+    <div></div>
+
+    <button data-move="L">◀</button>
+    <button class="stop" data-move="S">STOP</button>
+    <button data-move="R">▶</button>
+
+    <div></div>
+    <button data-move="B">▼</button>
+    <div></div>
+  </div>
+  <p class="info">Mantén presionado para mover. Suelta para detener.</p>
+</div>
+
+<div class="panel">
+  <h3>Control de pinza</h3>
+  <button class="pinza" onclick="pinza('OPEN')">ABRIR</button>
+  <button class="pinza" onclick="pinza('CLOSE')">CERRAR</button>
+</div>
+
+<div class="panel">
+  <h3>Cámara</h3>
+  <p class="info">Aquí integraremos el video en vivo más adelante.</p>
+  <div style="background:#0f172a;padding:45px;border-radius:12px;">
+    📷 VIDEO NO DISPONIBLE
+  </div>
+</div>
+
+<script>
+function pinza(accion) {
+  console.log("Pinza:", accion);
+}
+
+document.querySelectorAll("[data-move]").forEach(boton => {
+  boton.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    console.log("Movimiento:", boton.dataset.move);
+  });
+  boton.addEventListener("pointerup", () => {
+    console.log("Movimiento: STOP");
+  });
+  boton.addEventListener("pointercancel", () => {
+    console.log("Movimiento: STOP");
+  });
+  boton.addEventListener("lostpointercapture", () => {
+    console.log("Movimiento: STOP");
+  });
+});
+</script>
+</body>
+</html>
+
