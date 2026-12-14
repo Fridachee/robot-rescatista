@@ -5,120 +5,476 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Robot Rescatista</title>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
+
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
+
 body {
-  margin: 0;
-  padding: 20px;
   background: #101827;
   color: white;
   font-family: Arial, sans-serif;
   text-align: center;
+  margin: 0;
+  padding: 15px;
 }
-h1 { color: #38bdf8; }
+
 .panel {
-  max-width: 440px;
-  margin: 20px auto;
-  padding: 20px;
-  background: #1e293b;
-  border-radius: 18px;
+  max-width: 450px;
+  margin: auto;
 }
-.estado {
+
+h1 {
+  color: #38bdf8;
+  font-size: 27px;
+}
+
+input {
+  width: 100%;
   padding: 12px;
-  background: #334155;
-  border-radius: 10px;
-  color: #facc15;
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  max-width: 300px;
-  margin: 25px auto;
-}
-button {
-  border: 0;
-  border-radius: 12px;
-  padding: 20px 10px;
-  background: #0284c7;
+  margin: 6px 0;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #1e293b;
   color: white;
-  font-size: 24px;
+}
+
+button {
+  border: none;
+  border-radius: 12px;
+  padding: 15px;
+  color: white;
+  background: #2563eb;
+  font-size: 15px;
   font-weight: bold;
   cursor: pointer;
   touch-action: none;
+  user-select: none;
 }
-button:active { background: #0369a1; }
-.stop { background: #dc2626; }
-.pinza { background: #7c3aed; width: 45%; margin: 8px; }
-.info { color: #94a3b8; font-size: 13px; }
+
+button:active {
+  filter: brightness(0.7);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.conexion {
+  width: 100%;
+  background: #0891b2;
+  margin-top: 8px;
+}
+
+.camara {
+  background: #050a12;
+  border: 2px solid #334155;
+  border-radius: 12px;
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  margin: 20px 0;
+}
+
+.controles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.movimiento {
+  min-height: 85px;
+}
+
+.flecha {
+  font-size: 28px;
+  display: block;
+}
+
+.stop {
+  background: #dc2626;
+}
+
+.pinza {
+  width: 100%;
+  background: #16a34a;
+  margin-top: 20px;
+}
+
+.velocidad {
+  background: #1e293b;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+
+input[type="range"] {
+  accent-color: #38bdf8;
+}
+
+#estado {
+  color: #f87171;
+  font-weight: bold;
+}
+
+#robot {
+  color: #94a3b8;
+}
+
 </style>
 </head>
 
 <body>
+
+<div class="panel">
+
 <h1>🤖 ROBOT RESCATISTA</h1>
-<p>Panel de control remoto</p>
+<p>Control remoto por Internet</p>
 
-<div class="panel">
-  <h3>Conexión</h3>
-  <div class="estado" id="estado">
-    MQTT: Pendiente de configuración
-  </div>
-  <p class="info">La conexión se configurará en el siguiente paso.</p>
+<input id="usuario" value="control_web"
+       placeholder="Usuario MQTT">
+
+<input id="password" type="password"
+       placeholder="Contraseña MQTT">
+
+<button class="conexion" id="conectar">
+  CONECTAR
+</button>
+
+<p id="estado">🔴 MQTT desconectado</p>
+<p id="robot">Robot: sin confirmar</p>
+
+<div class="camara">
+  📷 Cámara en vivo próximamente
 </div>
 
-<div class="panel">
-  <h3>Movimiento</h3>
-  <div class="grid">
-    <div></div>
-    <button data-move="F">▲</button>
-    <div></div>
+<div class="controles">
 
-    <button data-move="L">◀</button>
-    <button class="stop" data-move="S">STOP</button>
-    <button data-move="R">▶</button>
+  <div></div>
 
-    <div></div>
-    <button data-move="B">▼</button>
-    <div></div>
-  </div>
-  <p class="info">Mantén presionado para mover. Suelta para detener.</p>
+  <button class="movimiento control" data-cmd="F">
+    <span class="flecha">▲</span>
+    Avanzar
+  </button>
+
+  <div></div>
+
+  <button class="movimiento control" data-cmd="L">
+    <span class="flecha">◀</span>
+    Izquierda
+  </button>
+
+  <button class="stop control" id="stop">
+    STOP
+  </button>
+
+  <button class="movimiento control" data-cmd="R">
+    <span class="flecha">▶</span>
+    Derecha
+  </button>
+
+  <div></div>
+
+  <button class="movimiento control" data-cmd="B">
+    <span class="flecha">▼</span>
+    Retroceder
+  </button>
+
+  <div></div>
+
 </div>
 
-<div class="panel">
-  <h3>Control de pinza</h3>
-  <button class="pinza" onclick="pinza('OPEN')">ABRIR</button>
-  <button class="pinza" onclick="pinza('CLOSE')">CERRAR</button>
+<button class="pinza control" id="pinza">
+  CERRAR PINZA
+</button>
+
+<div class="velocidad">
+
+  <h3>Velocidad de motores</h3>
+
+  <input class="control" type="range"
+         id="velocidad"
+         min="0" max="255" value="150">
+
+  <p>PWM: <span id="valor">150</span></p>
+
 </div>
 
-<div class="panel">
-  <h3>Cámara</h3>
-  <p class="info">Aquí integraremos el video en vivo más adelante.</p>
-  <div style="background:#0f172a;padding:45px;border-radius:12px;">
-    📷 VIDEO NO DISPONIBLE
-  </div>
 </div>
 
 <script>
-function pinza(accion) {
-  console.log("Pinza:", accion);
+
+// =====================================
+// CONFIGURACION MQTT
+// =====================================
+
+const BROKER =
+  "wss://x021610c.aka.us-east-1.emqxsl.com:8084/mqtt";
+
+const TOPIC_CONTROL = "robot/rescatista/control";
+const TOPIC_ESTADO = "robot/rescatista/estado";
+
+let cliente = null;
+let intervalo = null;
+let pinzaAbierta = true;
+let ultimoEstado = 0;
+
+function habilitarControles(activo) {
+  document.querySelectorAll(".control").forEach(el => {
+    el.disabled = !activo;
+  });
 }
 
-document.querySelectorAll("[data-move]").forEach(boton => {
-  boton.addEventListener("pointerdown", e => {
+habilitarControles(false);
+
+// =====================================
+// CONEXION MQTT
+// =====================================
+
+document.getElementById("conectar").onclick = function() {
+
+  if (cliente) {
+    detener();
+    cliente.end(true);
+    cliente = null;
+  }
+
+  const usuario = document.getElementById("usuario").value;
+  const password = document.getElementById("password").value;
+
+  if (!usuario || !password) {
+    alert("Introduce tu usuario y contraseña MQTT");
+    return;
+  }
+
+  const estado = document.getElementById("estado");
+
+  estado.innerText = "Conectando...";
+  estado.style.color = "#facc15";
+
+  cliente = mqtt.connect(BROKER, {
+
+    username: usuario,
+    password: password,
+
+    clientId: "web_" +
+      Math.random().toString(16).slice(2),
+
+    clean: true,
+    reconnectPeriod: 2000,
+    connectTimeout: 10000,
+    queueQoSZero: false
+
+  });
+
+  cliente.on("connect", function() {
+
+    estado.innerText = "🟢 MQTT conectado";
+    estado.style.color = "#4ade80";
+
+    habilitarControles(false);
+    ultimoEstado = 0;
+
+    cliente.subscribe(TOPIC_ESTADO);
+
+    enviar("S");
+
+  });
+
+  cliente.on("message", function(topic, mensaje) {
+
+    if (topic !== TOPIC_ESTADO) return;
+
+    const texto = mensaje.toString();
+
+    document.getElementById("robot").innerText =
+      "Robot: " + texto;
+
+    if (texto === "ONLINE") {
+      ultimoEstado = Date.now();
+      habilitarControles(true);
+    }
+
+    if (texto === "OFFLINE") {
+      ultimoEstado = 0;
+      detener();
+      habilitarControles(false);
+    }
+
+  });
+
+  cliente.on("close", function() {
+
+    detener();
+    habilitarControles(false);
+    ultimoEstado = 0;
+
+    estado.innerText = "🔴 MQTT desconectado";
+    estado.style.color = "#f87171";
+
+    document.getElementById("robot").innerText =
+      "Robot: sin confirmar";
+
+  });
+
+  cliente.on("error", function(error) {
+
+    detener();
+    habilitarControles(false);
+
+    estado.innerText = "Error de conexión";
+    estado.style.color = "#f87171";
+
+    console.log(error);
+
+  });
+
+};
+
+// =====================================
+// ENVIAR COMANDOS
+// =====================================
+
+function enviar(comando) {
+
+  if (cliente && cliente.connected) {
+
+    cliente.publish(TOPIC_CONTROL, comando, {
+      qos: 0,
+      retain: false
+    });
+
+    console.log("Enviado:", comando);
+
+  }
+
+}
+
+// =====================================
+// MOVIMIENTO DEL ROBOT
+// =====================================
+
+function mover(comando) {
+
+  detener();
+
+  if (!cliente || !cliente.connected) return;
+
+  enviar(comando);
+
+  intervalo = setInterval(function() {
+    enviar(comando);
+  }, 250);
+
+}
+
+function detener() {
+
+  clearInterval(intervalo);
+  intervalo = null;
+
+  enviar("S");
+
+}
+
+document.querySelectorAll(".movimiento").forEach(boton => {
+
+  boton.addEventListener("pointerdown", function(e) {
+
     e.preventDefault();
-    console.log("Movimiento:", boton.dataset.move);
+
+    boton.setPointerCapture(e.pointerId);
+
+    mover(boton.dataset.cmd);
+
   });
-  boton.addEventListener("pointerup", () => {
-    console.log("Movimiento: STOP");
-  });
-  boton.addEventListener("pointercancel", () => {
-    console.log("Movimiento: STOP");
-  });
-  boton.addEventListener("lostpointercapture", () => {
-    console.log("Movimiento: STOP");
-  });
+
+  boton.addEventListener("pointerup", detener);
+  boton.addEventListener("pointercancel", detener);
+  boton.addEventListener("lostpointercapture", detener);
+
 });
+
+document.getElementById("stop").onclick = detener;
+
+// =====================================
+// CONTROL DE PINZA
+// =====================================
+
+document.getElementById("pinza").onclick = function() {
+
+  if (pinzaAbierta) {
+
+    enviar("P:100");
+
+    this.innerText = "ABRIR PINZA";
+
+    pinzaAbierta = false;
+
+  } else {
+
+    enviar("P:20");
+
+    this.innerText = "CERRAR PINZA";
+
+    pinzaAbierta = true;
+
+  }
+
+};
+
+// =====================================
+// VELOCIDAD
+// =====================================
+
+document.getElementById("velocidad").oninput = function() {
+
+  document.getElementById("valor").innerText =
+    this.value;
+
+  enviar("V:" + this.value);
+
+};
+
+// =====================================
+// SEGURIDAD
+// =====================================
+
+window.addEventListener("blur", detener);
+window.addEventListener("pagehide", detener);
+
+document.addEventListener("visibilitychange", function() {
+
+  if (document.hidden) {
+    detener();
+  }
+
+});
+
+setInterval(function() {
+
+  if (ultimoEstado &&
+      Date.now() - ultimoEstado > 5000) {
+
+    ultimoEstado = 0;
+
+    detener();
+    habilitarControles(false);
+
+    document.getElementById("robot").innerText =
+      "Robot: sin comunicación";
+
+  }
+
+}, 500);
+
 </script>
+
 </body>
 </html>
-
